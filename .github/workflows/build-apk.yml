@@ -28,10 +28,26 @@ jobs:
       - name: Install Android SDK
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager --channel=3 "platforms;android-37"
+          sdkmanager "platforms;android-36"
 
       - name: Extract project
         run: unzip -q Obay.zip -d Obay
+
+      - name: Use available Android API level
+        working-directory: Obay
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("app/build.gradle.kts")
+          text = path.read_text()
+          compile_sdk = "compileSdk { version = release(37) { minorApiLevel = 0 } }"
+          target_sdk = "targetSdk = 37"
+          assert text.count(compile_sdk) == 1
+          assert text.count(target_sdk) == 1
+          path.write_text(text.replace(compile_sdk, "compileSdk { version = release(36) { minorApiLevel = 0 } }")
+                           .replace(target_sdk, "targetSdk = 36"))
+          PY
 
       - name: Create debug signing key
         working-directory: Obay
